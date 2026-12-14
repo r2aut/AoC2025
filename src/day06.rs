@@ -25,9 +25,9 @@ fn read_data(reader: impl BufRead) -> Result<Vec<Problem>> {
     for (start, length) in intervals {
         let mut problem = Problem::new();
 
-        #[allow(clippy::needless_range_loop)]
-        for row in 0..digits_row_num {
-            problem.nums.push(mem[row][start..start + length].to_vec());
+        // Use iterator over the rows to avoid a needless range loop
+        for row_slice in mem.iter().take(digits_row_num) {
+            problem.nums.push(row_slice[start..start + length].to_vec());
         }
         problem.sign = mem[op_line_index][start];
         result.push(problem);
@@ -82,12 +82,11 @@ impl Problem {
     /// Get numbers on columns
     fn get_numbers_on_columns(&self) -> Vec<i64> {
         let mut result: Vec<i64> = Vec::new();
-        let row_num = self.nums.len();
         let col_num = self.nums[0].len();
         for col in (0..col_num).rev() {
             let mut number_str: Vec<char> = Vec::new();
-            for row in 0..row_num {
-                number_str.push(self.nums[row][col]);
+            for row_slice in self.nums.iter() {
+                number_str.push(row_slice[col]);
             }
             let d_str: String = number_str.iter().collect();
             let num = d_str.trim().parse().unwrap();

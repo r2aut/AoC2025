@@ -13,10 +13,7 @@ pub fn is_pair_valid(id: u128) -> bool {
     }
 
     let shift = id_chars.len() / 2;
-    if id_chars[0..shift] == id_chars[shift..] {
-        return false;
-    }
-    true
+    id_chars[0..shift] != id_chars[shift..]
 }
 
 /// Checks if the id is valid according to rules in part two
