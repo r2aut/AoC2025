@@ -19,7 +19,7 @@ mod day10;
 mod day11;
 // mod day12;
 
-pub const AOC: &str = "AoC2018";
+pub const AOC: &str = "AoC2025";
 pub const P1: &str = "Part one";
 pub const P2: &str = "Part two";
 
