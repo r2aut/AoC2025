@@ -10,6 +10,10 @@ use anyhow::{Context, Result, bail};
 use log::trace;
 use regex::Regex;
 
+/// A simple wrapper around a vector of booleans that represents an
+/// *indicator* – the state of each button in a machine.  The indicator is
+/// stored as a `Vec<bool>` but we expose it through a newtype so that we can
+/// implement conversion and formatting traits without leaking the inner type.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Indicator(Vec<bool>);
 impl Indicator {
@@ -20,6 +24,9 @@ impl Indicator {
         self.0.len()
     }
 }
+/// Implements `Display` to allow printing an indicator as a string of
+/// `#` (true) and `.` (false).  This is convenient when debugging or when
+/// the indicator needs to be part of a larger textual representation.
 impl Display for Indicator {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let ind_str = self
@@ -30,6 +37,9 @@ impl Display for Indicator {
         f.write_str(&ind_str)
     }
 }
+/// Parses an indicator from a string.  The expected format consists only of
+/// `#` and `.` characters, where `#` means the bit is set (true) and `.`
+/// means it is cleared (false).  Any other character results in an error.
 impl TryFrom<&str> for Indicator {
     type Error = anyhow::Error;
     fn try_from(value: &str) -> std::prelude::v1::Result<Self, Self::Error> {
@@ -44,6 +54,8 @@ impl TryFrom<&str> for Indicator {
         Ok(Indicator(ind_vec))
     }
 }
+/// Allows read‑only indexing into the indicator vector using the standard
+/// `[]` syntax.
 impl Index<usize> for Indicator {
     type Output = bool;
 
@@ -51,6 +63,8 @@ impl Index<usize> for Indicator {
         &self.0[index]
     }
 }
+/// Allows mutable indexing into the indicator vector.  This is used by the
+/// machine when a button is pressed to toggle individual bits.
 impl IndexMut<usize> for Indicator {
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
         &mut self.0[index]
@@ -59,8 +73,13 @@ impl IndexMut<usize> for Indicator {
 
 // ---------------------------------------------------------------------------
 
+/// Represents a single button.  The button stores the indices of the
+/// indicator positions it toggles when pressed.  It is stored as a vector of
+/// `usize` to keep ordering and enable easy conversion from a string.
 #[derive(Debug, Clone)]
 struct Button(Vec<usize>);
+/// Formats the button as a comma separated list of indices wrapped in
+/// parentheses, e.g. `(0,2,5)`.
 impl Display for Button {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let num_strs = self
@@ -73,6 +92,9 @@ impl Display for Button {
     }
 }
 
+/// Parses a button from its textual representation.  The string must be a
+/// comma‑separated list of unsigned integers without surrounding
+/// parentheses (the regex that extracts the content handles them).
 impl TryFrom<&str> for Button {
     type Error = anyhow::Error;
 
@@ -90,7 +112,12 @@ impl TryFrom<&str> for Button {
 
 // ---------------------------------------------------------------------------
 
+/// A jolt rating – simply an unsigned 32‑bit integer.
 type Joltage = u32;
+
+/// Stores a vector of `Joltage` values.  The wrapper exists to provide
+/// convenient conversion and comparison helpers that are used by the machine
+/// logic.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 struct Joltages(Vec<Joltage>);
 impl Joltages {
@@ -101,6 +128,7 @@ impl Joltages {
         self.0.len()
     }
 }
+/// Formats a list of joltages as comma‑separated numbers.
 impl Display for Joltages {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let jolt_str = self
@@ -112,6 +140,8 @@ impl Display for Joltages {
         f.write_str(&jolt_str)
     }
 }
+/// Parses a joltages vector from a string containing comma separated
+/// unsigned integers.
 impl TryFrom<&str> for Joltages {
     type Error = anyhow::Error;
 
@@ -126,6 +156,7 @@ impl TryFrom<&str> for Joltages {
         Ok(Joltages(bits))
     }
 }
+/// Read‑only indexing into the joltages vector.
 impl Index<usize> for Joltages {
     type Output = Joltage;
 
@@ -133,16 +164,23 @@ impl Index<usize> for Joltages {
         &self.0[index]
     }
 }
+/// Mutable indexing into the joltages vector.
 impl IndexMut<usize> for Joltages {
     fn index_mut(&mut self, index: usize) -> &mut Self::Output {
         &mut self.0[index]
     }
 }
+/// Enables ordering of `Joltages` by comparing each element in order.  The
+/// comparison is lexicographic: the first differing element decides the
+/// result.
 impl PartialOrd for Joltages {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
+/// Full ordering implementation used when a `Joltages` instance needs to be
+/// stored in ordered collections.  It delegates to the lexicographic order
+/// defined above.
 impl Ord for Joltages {
     fn cmp(&self, other: &Self) -> std::cmp::Ordering {
         let cmp_res: Vec<Ordering> = self
@@ -163,12 +201,17 @@ impl Ord for Joltages {
 
 // ---------------------------------------------------------------------------
 
+/// Represents a machine state during search – which buttons have been
+/// pressed and the current indicator configuration.  This struct is used in
+/// breadth‑first search to avoid revisiting states.
 #[derive(Debug, Hash, PartialEq, Eq, Clone)]
 struct State {
     buttons_pressed: Vec<usize>,
     indicator: Indicator,
 }
 
+/// The core machine model.  Each machine has an identifier, a target
+/// indicator configuration, a list of buttons, and the desired joltages.
 #[derive(Debug, Clone)]
 struct Machine {
     id: usize,
@@ -195,6 +238,10 @@ impl Machine {
             target_joltages,
         }
     }
+    /// Presses the button at index `ind` and updates both the indicator and
+    /// joltages accordingly.  Each position referenced by the button toggles
+    /// its indicator bit (`true` ↔ `false`) and increments the corresponding
+    /// joltage counter.
     fn press_button(&mut self, ind: &usize) {
         let btn = &self.buttons[*ind];
         for &pos in &btn.0 {
@@ -203,6 +250,11 @@ impl Machine {
         }
     }
 
+    /// Finds the shortest sequence of button presses that transforms the
+    /// machine's indicator into `target_indicator`.  It performs a breadth‑first
+    /// search limited to `it_number` presses.  The function returns the
+    /// number of presses in the optimal solution, or `None` if no such
+    /// sequence exists within the limit.
     fn get_shortest_for_indicator(&mut self, it_number: usize) -> Option<usize> {
         let mut queue: VecDeque<(State, usize)> = VecDeque::new();
         // let button_indexes: Vec<usize> = (0..self.buttons.len()).collect();
@@ -245,6 +297,7 @@ impl Machine {
         None
     }
 }
+/// Formats a machine as: `id: [target_indicator] button1 button2 ... {joltages}`.
 impl Display for Machine {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         let butt_str = self
