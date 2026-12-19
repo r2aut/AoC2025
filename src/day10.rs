@@ -464,3 +464,30 @@ pub fn solve(reader: impl BufRead) -> Result<(Option<String>, Option<String>)> {
 
     Ok((res1, res2))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    const SAMPLE: &str = "\
+[.##.] (3) (1,3) (2) (2,3) (0,2) (0,1) {3,5,4,7}
+[...#.] (0,2,3,4) (2,3) (0,4) (0,1,2) (1,2,3,4) {7,5,12,7,2}
+[.###.#] (0,1,2,3,4) (0,3,4) (0,1,2,4,5) (1,2) {10,11,11,5,10,5}";
+
+    #[test]
+    fn test_part_one_example() {
+        let cursor = Cursor::new(SAMPLE);
+        let machines = MachinesParser::try_from_aoc_reader(cursor).expect("parse");
+        let result = part_one(machines.clone());
+        assert_eq!(result, Some(7));
+    }
+
+    #[test]
+    fn test_part_two_example() {
+        let cursor = Cursor::new(SAMPLE);
+        let machines = MachinesParser::try_from_aoc_reader(cursor).expect("parse");
+        let result = part_two(machines.clone());
+        assert_eq!(result, Some(33));
+    }
+}
