@@ -17,7 +17,7 @@ mod day08;
 mod day09;
 mod day10;
 mod day11;
-// mod day12;
+mod day12;
 
 pub const AOC: &str = "AoC2025";
 pub const P1: &str = "Part one";
@@ -84,7 +84,7 @@ fn run_day(day: u8, input_file: PathBuf) -> Result<(Option<String>, Option<Strin
         9 => day09::solve(reader)?,
         10 => day10::solve(reader)?,
         11 => day11::solve(reader)?,
-        // 12 => day12::solve(reader)?,
+        12 => day12::solve(reader)?,
         _ => Err(anyhow!("Day{:02} is not implemented", day))?,
     };
 

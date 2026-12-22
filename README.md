@@ -17,3 +17,4 @@ Tasks of the Advent of Code 2025:
 - [Day 9: Movie Theater](docs/day09.md)
 - [Day 10: Factory](docs/day10.md)
 - [Day 11: Reactor](docs/day11.md)
+- [Day 12: Christmas Tree Farm](docs/day12.md)

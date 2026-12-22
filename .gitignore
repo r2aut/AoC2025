@@ -1,7 +1,12 @@
-/target/
-/save/
 /.vscode/
 /.idea/
+
+/target/
+/save/
+
+
+/.rules/
+/.continue/
+
 .env
 tarpaulin-report.*
-
